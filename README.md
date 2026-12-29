@@ -47,6 +47,16 @@ For local plugin testing, you need to grant the app "All Files Access" on newer 
 6. **Restart the App**: Close and reopen the app to apply the changes.
 
 
+## Optional external repository: AllForU
+
+AllForU is a separate CloudStream repository and is **not bundled into OG MOVIES**. Add it separately in CloudStream if you choose to use it:
+
+`https://raw.githubusercontent.com/RVRBEAST76/allforu-repo/builds/repo.json`
+
+CloudStream → Settings → Extensions → Add repository → paste the URL above.
+
+The AllForU repository and its plugins are maintained by their own publisher. This project does not copy, redistribute, or guarantee the availability or rights status of third-party streams or plugins.
+
 ## License
 
 Everything in this repo is released into the public domain. You may use it however you want with no conditions whatsoever
