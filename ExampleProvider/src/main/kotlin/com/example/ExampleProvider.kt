@@ -7,117 +7,116 @@ import org.json.JSONObject
 import java.net.URLEncoder
 
 class OGMoviesProvider : MainAPI() {
-    override var mainUrl = "https://v3-cinemeta.strem.io"
+    override var mainUrl = "https://archive.org"
     override var name = "OG MOVIES"
     override var lang = "en"
     override val hasMainPage = true
-    override val supportedTypes = setOf(TvType.Movie, TvType.TvSeries)
+    override val supportedTypes = setOf(TvType.Movie)
     override val mainPage = listOf(
-        MainPageData("Popular Movies", "movie", false),
-        MainPageData("Popular Series", "series", false)
+        MainPageData("Public Domain Films", "public-domain", false)
     )
 
-    private fun catalogUrl(type: String, page: Int, query: String? = null): String {
-        val base = "$mainUrl/catalog/$type/top"
-        val search = query?.takeIf { it.isNotBlank() }?.let {
-            "/search=" + URLEncoder.encode(it, "UTF-8")
-        }.orEmpty()
-        return "$base$search.json?skip=${(page.coerceAtLeast(1) - 1) * 20}"
+    private val publicDomainQuery =
+        """mediatype:movies AND (licenseurl:"http://creativecommons.org/publicdomain/mark/1.0/" OR licenseurl:"https://creativecommons.org/publicdomain/zero/1.0/")"""
+
+    private fun encode(value: String): String =
+        URLEncoder.encode(value, "UTF-8")
+
+    private fun searchUrl(page: Int, query: String? = null): String {
+        val q = if (query.isNullOrBlank()) publicDomainQuery
+                else "$publicDomainQuery AND (title:\"$query\" OR description:\"$query\")"
+        return "$mainUrl/advancedsearch.php?q=${encode(q)}" +
+            "&fl[]=identifier&fl[]=title&fl[]=year&fl[]=description&fl[]=licenseurl" +
+            "&rows=30&page=${page.coerceAtLeast(1)}&output=json&sort[]=downloads desc"
     }
 
-    private fun metadataUrl(type: String, id: String) =
-        "$mainUrl/meta/$type/$id.json"
-
-    private fun parseMetas(type: String, text: String): List<SearchResponse> {
-        val metas = JSONObject(text).optJSONArray("metas") ?: JSONArray()
-        return (0 until metas.length()).mapNotNull { index ->
-            val item = metas.optJSONObject(index) ?: return@mapNotNull null
-            val id = item.optString("id").takeIf { it.isNotBlank() } ?: return@mapNotNull null
-            val title = item.optString("name").ifBlank { return@mapNotNull null }
-            val poster = item.optString("poster").takeIf { it.startsWith("http") }
-            val url = metadataUrl(type, id)
-
-            if (type == "series") {
-                newTvSeriesSearchResponse(title, url, TvType.TvSeries, false) {
-                    posterUrl = poster
-                }
-            } else {
-                newMovieSearchResponse(title, url, TvType.Movie, false) {
-                    posterUrl = poster
-                }
+    private fun parseResults(text: String): List<SearchResponse> {
+        val docs = JSONObject(text).optJSONObject("response")?.optJSONArray("docs")
+            ?: JSONArray()
+        return (0 until docs.length()).mapNotNull { i ->
+            val item = docs.optJSONObject(i) ?: return@mapNotNull null
+            val id = item.optString("identifier").takeIf { it.isNotBlank() }
+                ?: return@mapNotNull null
+            val title = item.optString("title").ifBlank { return@mapNotNull null }
+            val poster = "https://archive.org/services/img/$id"
+            newMovieSearchResponse(title, id, TvType.Movie, false) {
+                posterUrl = poster
             }
         }
     }
 
     override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
-        val type = if (request.data == "series") "series" else "movie"
-        val results = parseMetas(type, app.get(catalogUrl(type, page)).text)
+        val results = parseResults(app.get(searchUrl(page)).text)
         return newHomePageResponse(request.name, results, results.isNotEmpty())
     }
 
     override suspend fun search(query: String): List<SearchResponse> {
         if (query.isBlank()) return emptyList()
-        val movies = runCatching {
-            parseMetas("movie", app.get(catalogUrl("movie", 1, query)).text)
-        }.getOrDefault(emptyList())
-        val series = runCatching {
-            parseMetas("series", app.get(catalogUrl("series", 1, query)).text)
-        }.getOrDefault(emptyList())
-        return movies + series
+        return runCatching { parseResults(app.get(searchUrl(1, query)).text) }
+            .getOrDefault(emptyList())
     }
 
     @Suppress("DEPRECATION_ERROR")
     override suspend fun load(url: String): LoadResponse? {
-        val type = if (url.contains("/meta/series/")) "series" else "movie"
-        val root = JSONObject(app.get(url).text)
-        val meta = root.optJSONObject("meta") ?: return null
-        val id = meta.optString("id")
-        val title = meta.optString("name").ifBlank { return null }
-        val poster = meta.optString("poster").takeIf { it.startsWith("http") }
-        val background = meta.optString("background").takeIf { it.startsWith("http") }
-        val description = meta.optString("description").takeIf { it.isNotBlank() }
-        val year = meta.optString("releaseInfo").take(4).toIntOrNull()
-        val genres = meta.optJSONArray("genres")?.toStringList() ?: emptyList()
+        val root = JSONObject(app.get("$mainUrl/metadata/$url").text)
+        val metadata = root.optJSONObject("metadata") ?: return null
+        val title = metadata.optString("title").ifBlank { return null }
+        val description = metadata.optString("description").takeIf { it.isNotBlank() }
+        val year = metadata.optString("year").take(4).toIntOrNull()
+        val poster = "https://archive.org/services/img/$url"
+        val license = metadata.optString("licenseurl")
+        val isAllowed = license.contains("publicdomain/mark/1.0") ||
+            license.contains("publicdomain/zero/1.0")
+        if (!isAllowed) return null
 
-        return if (type == "series") {
-            val videos = meta.optJSONArray("videos") ?: JSONArray()
-            val episodes = (0 until videos.length()).mapNotNull { index ->
-                val video = videos.optJSONObject(index) ?: return@mapNotNull null
-                val videoId = video.optString("id")
-                if (videoId.isBlank()) return@mapNotNull null
-                Episode(
-                    data = "",
-                    name = video.optString("title").ifBlank { "Episode ${index + 1}" },
-                    season = video.optInt("season", 1),
-                    episode = video.optInt("episode", index + 1)
-                )
-            }
-            newTvSeriesLoadResponse(title, url, TvType.TvSeries, episodes) {
-                posterUrl = poster
-                backgroundPosterUrl = background
-                plot = description
-                this.year = year
-                tags = genres
-            }
-        } else {
-            newMovieLoadResponse(title, url, TvType.Movie, "") {
-                posterUrl = poster
-                backgroundPosterUrl = background
-                plot = description
-                this.year = year
-                tags = genres
-            }
+        return newMovieLoadResponse(title, url, TvType.Movie, url) {
+            posterUrl = poster
+            plot = description
+            this.year = year
         }
     }
 
-    private fun JSONArray.toStringList(): List<String> =
-        (0 until length()).mapNotNull { optString(it).takeIf(String::isNotBlank) }
-
-    // Cinemeta provides catalogue metadata, not playable video streams.
     override suspend fun loadLinks(
         data: String,
         isCasting: Boolean,
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
-    ): Boolean = false
+    ): Boolean {
+        val metadata = runCatching {
+            JSONObject(app.get("$mainUrl/metadata/$data").text)
+        }.getOrNull() ?: return false
+
+        val license = metadata.optJSONObject("metadata")?.optString("licenseurl").orEmpty()
+        if (!license.contains("publicdomain/mark/1.0") &&
+            !license.contains("publicdomain/zero/1.0")) return false
+
+        val files = metadata.optJSONArray("files") ?: return false
+        val playable = (0 until files.length()).mapNotNull { i ->
+            val file = files.optJSONObject(i) ?: return@mapNotNull null
+            val fileName = file.optString("name")
+            val lower = fileName.lowercase()
+            val isVideo = lower.endsWith(".mp4") || lower.endsWith(".webm") ||
+                lower.endsWith(".ogv")
+            val size = file.optString("size").toLongOrNull() ?: 0L
+            if (!isVideo || size < 1_000_000L) return@mapNotNull null
+            fileName
+        }
+
+        playable.forEach { fileName ->
+            val encodedName = encode(fileName).replace("+", "%20")
+            val videoUrl = "$mainUrl/download/$data/$encodedName"
+            callback(
+                newExtractorLink(
+                    source = name,
+                    name = fileName.substringAfterLast('/'),
+                    url = videoUrl,
+                    type = ExtractorLinkType.VIDEO
+                ) {
+                    this.referer = "$mainUrl/details/$data"
+                    this.quality = Qualities.Unknown.value
+                }
+            )
+        }
+        return playable.isNotEmpty()
+    }
 }
