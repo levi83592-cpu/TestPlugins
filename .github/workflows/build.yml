@@ -37,6 +37,18 @@ jobs:
           ./gradlew make makePluginsJson
           cp **/build/*.cs3 $GITHUB_WORKSPACE/builds
           cp build/plugins.json $GITHUB_WORKSPACE/builds
+      - name: Set repository display name
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path('builds/plugins.json')
+          plugins = json.loads(path.read_text())
+          for plugin in plugins:
+              if plugin.get('internalName') == 'ExampleProvider':
+                  plugin['name'] = 'OG MOVIES'
+          path.write_text(json.dumps(plugins, indent=4) + '\\n')
+          PY
       - name: Push builds
         run: |
           cd $GITHUB_WORKSPACE/builds
