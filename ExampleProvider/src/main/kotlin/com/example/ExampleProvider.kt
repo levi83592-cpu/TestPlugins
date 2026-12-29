@@ -6,7 +6,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import java.net.URLEncoder
 
-class ExampleProvider : MainAPI() {
+class OGMoviesProvider : MainAPI() {
     override var mainUrl = "https://net52.cc"
     override var name = "OG MOVIES"
     override var lang = "en"
