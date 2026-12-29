@@ -10,7 +10,7 @@ class OGMoviesProvider : MainAPI() {
     override var mainUrl = "https://net52.cc"
     override var name = "OG MOVIES"
     override var lang = "en"
-    override val hasMainPage = false
+    override val hasMainPage = true
     override val supportedTypes = setOf(TvType.Movie)
 
     private val ajaxHeaders = mapOf("X-Requested-With" to "XMLHttpRequest")
