@@ -7,26 +7,12 @@ dependencies {
 version = 1
 
 cloudstream {
-    // All of these properties are optional, you can safely remove any of them.
-
-    description = "OG MOVIES — movie and series catalogue (Cinemeta metadata)"
+    description = "OG MOVIES — public-domain film catalogue and playback from Internet Archive"
     authors = listOf("Aoun")
-
-    /**
-    * Status int as one of the following:
-    * 0: Down
-    * 1: Ok
-    * 2: Slow
-    * 3: Beta-only
-    **/
-    status = 1 // Will be 3 if unspecified
-
-    tvTypes = listOf("Movie", "TvSeries")
-
+    status = 1
+    tvTypes = listOf("Movie")
     requiresResources = true
     language = "en"
-
-    // Random CC logo I found
     iconUrl = "https://upload.wikimedia.org/wikipedia/commons/2/2f/Korduene_Logo.png"
 }
 
