@@ -16,7 +16,7 @@ class ExampleProvider : MainAPI() {
             """mediatype:movies AND (title:"$query" OR description:"$query")""",
             "UTF-8"
         )
-        val url = "$mainUrl/advancedsearch.php?q=$q&fl[]=identifier&fl[]=title&fl[]=year&rows=30&page=1&output=json"
+        val url = "$mainUrl/advancedsearch.php?q=$q&amp;fl[]=identifier&amp;fl[]=title&amp;fl[]=year&amp;rows=30&amp;page=1&amp;output=json"
         val response = app.get(url).text
         val docs = Regex(
             """"docs"\s*:\s*\[(.*?)]""",
