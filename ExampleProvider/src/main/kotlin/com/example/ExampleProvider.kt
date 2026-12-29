@@ -2,6 +2,7 @@ package com.example
 
 import com.lagradost.cloudstream3.*
 import com.lagradost.cloudstream3.utils.ExtractorLink
+import org.json.JSONObject
 import java.net.URLEncoder
 
 class ExampleProvider : MainAPI() {
@@ -11,55 +12,32 @@ class ExampleProvider : MainAPI() {
     override val hasMainPage = false
     override val supportedTypes = setOf(TvType.Movie)
 
-    override suspend fun search(query: String): List&lt;SearchResponse&gt; {
-        val q = URLEncoder.encode(
-            """mediatype:movies AND (title:"$query" OR description:"$query")""",
-            "UTF-8"
-        )
-        val url = "$mainUrl/advancedsearch.php?q=$q&amp;fl[]=identifier&amp;fl[]=title&amp;fl[]=year&amp;rows=30&amp;page=1&amp;output=json"
+    override suspend fun search(query: String): List[SearchResponse] {
+        val searchQuery = "mediatype:movies AND (title:\"$query\" OR description:\"$query\")"
+        val encodedQuery = URLEncoder.encode(searchQuery, "UTF-8")
+        val url = "$mainUrl/advancedsearch.php?q=$encodedQuery&fl[]=identifier&fl[]=title&fl[]=year&rows=30&page=1&output=json"
         val response = app.get(url).text
-        val docs = Regex(
-            """"docs"\s*:\s*\[(.*?)]""",
-            RegexOption.DOT_MATCHES_ALL
-        ).find(response)?.groupValues?.get(1) ?: return emptyList()
-        return Regex("""\{(.*?)}""", RegexOption.DOT_MATCHES_ALL)
-            .findAll(docs)
-            .mapNotNull { match ->
-                val obj = match.value
-                fun field(key: String): String? {
-                    return Regex(""""$key"\s*:\s*"([^"]*)"""")
-                        .find(obj)?.groupValues?.get(1)
-                }
-                val id = field("identifier") ?: return@mapNotNull null
-                val title = field("title") ?: id
-                val year = field("year")?.toIntOrNull()
-                newMovieSearchResponse(
-                    title,
-                    "$mainUrl/details/$id"
-                ) {
-                    posterUrl = "$mainUrl/services/img/$id"
-                    this.year = year
-                }
-            }.toList()
+        val docs = JSONObject(response).getJSONObject("response").getJSONArray("docs")
+        return (0 until docs.length()).mapNotNull { index ->
+            val item = docs.optJSONObject(index) ?: return@mapNotNull null
+            val id = item.optString("identifier").takeIf { it.isNotBlank() } ?: return@mapNotNull null
+            val title = item.optString("title", id)
+            val year = item.optString("year").toIntOrNull()
+ ewMovieSearchResponse(title, "$mainUrl/details/$id") {
+ posterUrl = "$mainUrl/services/img/$id"
+                this.year = year
+            }
+        }
     }
 
     override suspend fun load(url: String): LoadResponse? {
         val id = url.substringAfterLast("/")
-        val metadata = app.get("$mainUrl/metadata/$id").text
-        fun field(key: String): String? {
-            return Regex(""""$key"\s*:\s*"([^"]*)"""")
-                .find(metadata)?.groupValues?.get(1)
-        }
-        val title = field("title") ?: id
-        val description = field("description")
-        val year = field("year")?.toIntOrNull()
-        return newMovieLoadResponse(
-            title,
-            url,
-            TvType.Movie,
-            id
-        ) {
-            posterUrl = "$mainUrl/services/img/$id"
+        val metadata = JSONObject(app.get("$mainUrl/metadata/$id").text)
+        val title = metadata.optString("title", id)
+        val description = metadata.optString("description").takeIf { it.isNotBlank() }
+        val year = metadata.optString("year").toIntOrNull()
+        return ewMovieLoadResponse(title, url, TvType.Movie, id) {
+ posterUrl = "$mainUrl/services/img/$id"
             plot = description
             this.year = year
         }
@@ -70,7 +48,5 @@ class ExampleProvider : MainAPI() {
         isCasting: Boolean,
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
-    ): Boolean {
-        return false
-    }
-                         }
+ ): Boolean = false
+}
