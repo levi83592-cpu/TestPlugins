@@ -9,7 +9,7 @@ version = 1
 cloudstream {
     // All of these properties are optional, you can safely remove any of them.
 
-    description = "OG MOVIES — NetMirror movie provider"
+    description = "OG MOVIES — movie and series catalogue (Cinemeta metadata)"
     authors = listOf("Aoun")
 
     /**
@@ -21,7 +21,7 @@ cloudstream {
     **/
     status = 1 // Will be 3 if unspecified
 
-    tvTypes = listOf("Movie")
+    tvTypes = listOf("Movie", "TvSeries")
 
     requiresResources = true
     language = "en"
