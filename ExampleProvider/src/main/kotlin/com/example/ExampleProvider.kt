@@ -12,6 +12,11 @@ class OGMoviesProvider : MainAPI() {
     override var lang = "en"
     override val hasMainPage = true
     override val supportedTypes = setOf(TvType.Movie)
+    override val mainPage = listOf(MainPageData("OG MOVIES", "", false))
+
+    override suspend fun getMainPage(page: Int, request: MainPageRequest): HomePageResponse {
+        return newHomePageResponse("OG MOVIES", emptyList())
+    }
 
     private val ajaxHeaders = mapOf("X-Requested-With" to "XMLHttpRequest")
     private val cookies = mapOf("ott" to "nf", "hd" to "on")
