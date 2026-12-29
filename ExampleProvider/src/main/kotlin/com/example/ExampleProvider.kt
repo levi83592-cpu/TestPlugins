@@ -12,7 +12,7 @@ class ExampleProvider : MainAPI() {
     override val hasMainPage = false
     override val supportedTypes = setOf(TvType.Movie)
 
-    override suspend fun search(query: String): List[SearchResponse] {
+    override suspend fun search(query: String): List {
         val searchQuery = "mediatype:movies AND (title:\"$query\" OR description:\"$query\")"
         val encodedQuery = URLEncoder.encode(searchQuery, "UTF-8")
         val url = "$mainUrl/advancedsearch.php?q=$encodedQuery&fl[]=identifier&fl[]=title&fl[]=year&rows=30&page=1&output=json"
@@ -23,8 +23,8 @@ class ExampleProvider : MainAPI() {
             val id = item.optString("identifier").takeIf { it.isNotBlank() } ?: return@mapNotNull null
             val title = item.optString("title", id)
             val year = item.optString("year").toIntOrNull()
- ewMovieSearchResponse(title, "$mainUrl/details/$id") {
- posterUrl = "$mainUrl/services/img/$id"
+            newMovieSearchResponse(title, "$mainUrl/details/$id") {
+                posterUrl = "$mainUrl/services/img/$id"
                 this.year = year
             }
         }
@@ -36,8 +36,8 @@ class ExampleProvider : MainAPI() {
         val title = metadata.optString("title", id)
         val description = metadata.optString("description").takeIf { it.isNotBlank() }
         val year = metadata.optString("year").toIntOrNull()
-        return ewMovieLoadResponse(title, url, TvType.Movie, id) {
- posterUrl = "$mainUrl/services/img/$id"
+        return newMovieLoadResponse(title, url, TvType.Movie, id) {
+            posterUrl = "$mainUrl/services/img/$id"
             plot = description
             this.year = year
         }
@@ -48,5 +48,5 @@ class ExampleProvider : MainAPI() {
         isCasting: Boolean,
         subtitleCallback: (SubtitleFile) -> Unit,
         callback: (ExtractorLink) -> Unit
- ): Boolean = false
+    ): Boolean = false
 }
