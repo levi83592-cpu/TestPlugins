@@ -8,7 +8,7 @@ import java.net.URLEncoder
 
 class ExampleProvider : MainAPI() {
     override var mainUrl = "https://net52.cc"
-    override var name = "NetMirror"
+    override var name = "OG MOVIES"
     override var lang = "en"
     override val hasMainPage = false
     override val supportedTypes = setOf(TvType.Movie)
