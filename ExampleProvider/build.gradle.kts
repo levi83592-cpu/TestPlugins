@@ -4,7 +4,7 @@ dependencies {
 }
 
 // Use an integer for version numbers
-version = 1
+version = 2
 
 cloudstream {
     description = "OG MOVIES — public-domain film catalogue and playback from Internet Archive"
