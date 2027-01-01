@@ -1,0 +1,8 @@
+{
+  "name": "OG MOVIES Repository",
+  "description": "OG MOVIES CloudStream catalogue repository",
+  "manifestVersion": 1,
+  "pluginLists": [
+    "https://raw.githubusercontent.com/levi83592-cpu/TestPlugins/builds/plugins.json"
+  ]
+}

@@ -1,0 +1,22 @@
+[
+    {
+        "iconUrl": "https://upload.wikimedia.org/wikipedia/commons/2/2f/Korduene_Logo.png",
+        "fileHash": "sha256-04fbd528d0291ec2d1db6de25ec984cd324c90b290f2563c98dfb04451767589",
+        "apiVersion": 1,
+        "repositoryUrl": "https://github.com/levi83592-cpu/TestPlugins",
+        "fileSize": 14431,
+        "status": 1,
+        "language": "en",
+        "authors": [
+            "Aoun"
+        ],
+        "tvTypes": [
+            "Movie"
+        ],
+        "version": 2,
+        "internalName": "OGMovies",
+        "description": "OG MOVIES \u2014 public-domain film catalogue and playback from Internet Archive",
+        "url": "https://raw.githubusercontent.com/levi83592-cpu/TestPlugins/builds/OGMovies.cs3",
+        "name": "OG MOVIES"
+    }
+]
